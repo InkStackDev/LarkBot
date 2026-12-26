@@ -1,7 +1,7 @@
 {
   "chen-sdk": {
     "repo": "Chen-Christins/chen",
-    "version": "1.7.0-rc5",
+    "version": "1.7.0",
     "arch": "auto"
   },
   "thirdparty": {

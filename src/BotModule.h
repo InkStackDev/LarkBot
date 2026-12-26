@@ -75,12 +75,6 @@ public:
      * @return uint64_t
      */
     uint64_t getTickIntervalMs() override;
-
-private:
-    /**
-     * @brief 注册Servlets
-     */
-    void registerServlets(std::vector<chen::http::HttpServer::ptr>& servers);
 };
 
 } // namespace bot
