@@ -18,11 +18,11 @@ PKG_NAME="$ROOT_DIR/larkbot-$(date +%Y%m%d%H%M%S).tar.gz"
 # 使用 SDK 提供的 server 程序，而不是业务构建的 bot_server
 SDK_SERVER="$ROOT_DIR/bin/server"
 
-# 查找 chen-sdk 的 libchen.so
-CHEN_SDK_LIB=""
-for lib in "$ROOT_DIR"/chen-sdk-*/lib/libchen.so; do
-    if [ -f "$lib" ]; then
-        CHEN_SDK_LIB="$lib"
+# 查找 chen-sdk 的 lib 目录（server/module 依赖带 SONAME 的 libchen.so.1）
+CHEN_SDK_LIB_DIR=""
+for dir in "$ROOT_DIR"/chen-sdk-*/lib; do
+    if [ -f "$dir/libchen.so" ] && [ -f "$dir/libchen.so.1" ]; then
+        CHEN_SDK_LIB_DIR="$dir"
         break
     fi
 done
@@ -39,8 +39,8 @@ if [ ! -f "$SDK_SERVER" ]; then
     echo "错误: 缺少 $SDK_SERVER，请先执行 make apply 同步 SDK 的 bin/server" >&2
     exit 1
 fi
-if [ -z "$CHEN_SDK_LIB" ]; then
-    echo "错误: 找不到 chen-sdk-*/lib/libchen.so" >&2
+if [ -z "$CHEN_SDK_LIB_DIR" ]; then
+    echo "错误: 找不到 chen-sdk-*/lib/libchen.so 和 libchen.so.1" >&2
     exit 1
 fi
 check_file "$ROOT_DIR/bin/conf"
@@ -67,8 +67,8 @@ for so in "${module_sos[@]}"; do
     cp "$so" "$STAGE_DIR/module/"
 done
 
-# chen 框架库
-cp "$CHEN_SDK_LIB" "$STAGE_DIR/lib/"
+# chen 框架库：复制整个 libchen.so* 版本链，运行时需要 libchen.so.1
+cp -L "$CHEN_SDK_LIB_DIR"/libchen.so* "$STAGE_DIR/lib/"
 
 # 配置
 for f in "$ROOT_DIR"/bin/conf/*; do

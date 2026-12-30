@@ -1,5 +1,6 @@
 #include "BotModule.h"
 
+#include <Chen/Application.hpp>
 #include <Chen/Log/Log.hpp>
 
 #include <memory>
@@ -48,16 +49,31 @@ bool BotModule::onServerReady()
 {
     INFO(logger) << "onServerReady";
 
-    std::vector<chen::http::HttpServer::ptr> servers;
-    getAllHttpServer(servers);
+    std::vector<chen::TcpServer::ptr> all_servers;
+    chen::Application::GetInstance()->getAllServers(all_servers);
 
-    if (!servers.empty()) {
-        registerServlets(servers);
-        HubClient::Init();
-    } else {
-        ERROR(logger) << "http_server not open";
+    std::vector<chen::http::HttpServer::ptr> http_servers;
+    for (auto& server : all_servers) {
+        if (auto hs = std::dynamic_pointer_cast<chen::http::HttpServer>(server)) {
+            http_servers.push_back(hs);
+        }
+    }
+
+    if (http_servers.empty()) {
+        ERROR(LOG_ROOT()) << "No HTTP server found";
         return false;
     }
+
+    INFO(logger) << "registerServlets";
+
+    for (auto& hs : http_servers) {
+        auto dp = hs->getServletDispatch();
+        ASSERT_RET(dp, false);
+
+        dp->addServlet("/api/v1/github_webhook", std::make_shared<GithubWebHook>());
+    }
+
+    HubClient::Init();
 
     return true;
 }
@@ -89,16 +105,6 @@ void BotModule::onTick()
 uint64_t BotModule::getTickIntervalMs()
 {
     return 5000;
-}
-
-void BotModule::registerServlets(std::vector<chen::http::HttpServer::ptr>& servers)
-{
-    INFO(logger) << "registerServlets";
-
-    for (auto& hs : servers) {
-        auto dp = hs->getServletDispatch();
-        dp->addServlet("/api/v1/github_webhook", std::make_shared<GithubWebHook>());
-    }
 }
 
 } // namespace bot
